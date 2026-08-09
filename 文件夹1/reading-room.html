@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>阅读室 · 墨册</title>
+<meta name="description" content="墨册阅读室 - 一个安静的阅读空间，享受沉浸式阅读体验。" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { serif: ['"Cormorant Garamond"', 'Georgia', 'serif'], sans: ['Geist', 'system-ui', 'sans-serif'] },
+        colors: {
+          ink: { 900: '#1a1a1a', 700: '#3a3a3a', 500: '#6b6b6b', 300: '#a8a8a8' },
+          paper: { DEFAULT: '#fafaf7', warm: '#f5f2ec', cool: '#f4f5f3' },
+          moss: { DEFAULT: '#2d4a3e', dark: '#1f3a2e', light: '#4a6b5d', tint: '#e8efea' },
+        },
+      },
+    },
+  };
+</script>
+<style>
+  :root { --bg: #fafaf7; --bg-elevated: #ffffff; --ink: #1a1a1a; --ink-muted: #6b6b6b; --ink-subtle: #a8a8a8; --accent: #2d4a3e; --accent-dark: #1f3a2e; --accent-tint: #e8efea; --line: #e8e6e1; --glass-bg: rgba(255,255,255,0.65); --glass-border: rgba(255,255,255,0.85); --shadow-tint: rgba(45,74,62,0.08); }
+  [data-theme="dark"] { --bg: #14171a; --bg-elevated: #1c2024; --ink: #ececec; --ink-muted: #b8b8b8; --ink-subtle: #7a7a7a; --accent: #7fb89e; --accent-dark: #6aa589; --accent-tint: #1f2d27; --line: #2a2e32; --glass-bg: rgba(28,32,36,0.65); --glass-border: rgba(255,255,255,0.12); --shadow-tint: rgba(0,0,0,0.4); }
+  * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Geist', system-ui, sans-serif; transition: background 0.5s ease, color 0.5s ease; overflow-x: hidden; }
+  .font-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+  .glass { background: var(--glass-bg); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 18px 60px var(--shadow-tint); }
+  [data-theme="dark"] .glass { box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 18px 60px var(--shadow-tint); }
+  .btn-primary { background: var(--accent); color: #fff; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), background 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 4px 14px rgba(45,74,62,0.18); }
+  .btn-primary:hover { background: var(--accent-dark); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(45,74,62,0.28); }
+  .btn-primary:active { transform: translateY(0) scale(0.98); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .btn-ghost:active { transform: scale(0.98); }
+  .magnetic { transition: transform 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .reveal-line { overflow: hidden; display: block; }
+  .reveal-line > span { display: inline-block; transform: translateY(110%); opacity: 0; }
+  .reveal-line.is-in > span { transform: translateY(0); opacity: 1; transition: transform 1.1s cubic-bezier(0.16,1,0.3,1), opacity 1.1s ease; }
+  .scroll-reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s cubic-bezier(0.16,1,0.3,1), transform 1s cubic-bezier(0.16,1,0.3,1); }
+  .scroll-reveal.is-in { opacity: 1; transform: translateY(0); }
+  .card-stack { position: relative; aspect-ratio: 4/5; perspective: 1600px; }
+  .card-stack .card { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; transform-origin: 50% 120%; transition: transform 1.1s cubic-bezier(0.34,1.2,0.4,1), opacity 0.7s ease, box-shadow 0.5s ease; box-shadow: 0 18px 60px rgba(0,0,0,0.18); will-change: transform, opacity; cursor: pointer; }
+  .card-stack .card.flying { transform: translateX(125%) rotate(14deg) translateY(-12px); opacity: 0; pointer-events: none; }
+  .card-stack .card .card-inner { position: relative; width: 100%; height: 100%; }
+  .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.4); transform: scale(0); animation: rippleAnim 0.7s ease-out; pointer-events: none; }
+  [data-theme="dark"] .ripple { background: rgba(255,255,255,0.18); }
+  @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+  .theme-ripple { position: fixed; width: 20px; height: 20px; border-radius: 50%; pointer-events: none; z-index: 9999; animation: themeRipple 0.8s ease-out forwards; }
+  @keyframes themeRipple { 0% { transform: scale(0); opacity: 0.5; } 100% { transform: scale(20); opacity: 0; } }
+  .hamburger-panel { transform: translateY(-10px) scale(0.95); opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .hamburger-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+  .slide-in { opacity: 0; transform: translateX(-40px); transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+  .slide-in.is-in { opacity: 1; transform: translateX(0); }
+  .slide-in-right { opacity: 0; transform: translateX(40px); transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+  .slide-in-right.is-in { opacity: 1; transform: translateX(0); }
+  .slide-in-up { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1); }
+  .slide-in-up.is-in { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body class="font-sans">
+
+<!-- 导航 -->
+<nav class="fixed top-0 left-0 right-0 z-[60] glass">
+  <div class="max-w-[1400px] mx-auto px-6 lg:px-10 h-[68px] flex items-center justify-between">
+    <div class="relative">
+      <button id="hamburgerBtn" class="flex items-center justify-center w-10 h-10 rounded-xl hover:bg-paper-warm transition-colors" onclick="toggleHamburger()" aria-label="功能菜单">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <line x1="2" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="2" y1="14" x2="16" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div id="hamburgerPanel" class="hamburger-panel absolute left-0 top-[52px] w-60 glass rounded-2xl p-4 shadow-2xl z-[75]">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-ink-500 mb-3 px-3">功能</p>
+        <div class="space-y-1">
+          <a href="reading-room.html" class="flex items-center gap-3 p-3 rounded-xl bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--accent-tint); color: var(--accent);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+            <span class="text-sm">阅读室</span>
+          </a>
+          <a href="bookshelf.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-ink-900 text-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+            <span class="text-sm">书架</span>
+          </a>
+          <a href="notes.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-moss text-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+            <span class="text-sm">读书笔记</span>
+          </a>
+          <a href="community.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: #f5f2ec; color: #6b6b6b;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <span class="text-sm">书友圈</span>
+          </a>
+        </div>
+      </div>
+    </div>
+    <a href="index.html" class="flex items-center gap-3 group" data-magnetic>
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="3" y="5" width="9" height="18" rx="1" stroke="currentColor" stroke-width="1.5" class="text-moss"/>
+        <rect x="16" y="5" width="9" height="18" rx="1" stroke="currentColor" stroke-width="1.5" class="text-moss"/>
+        <line x1="7.5" y1="9" x2="7.5" y2="19" stroke="currentColor" stroke-width="1" class="text-moss-light"/>
+      </svg>
+      <span class="font-display text-2xl font-semibold tracking-tight">墨册</span>
+    </a>
+    <div class="hidden lg:flex items-center gap-9 text-sm">
+      <a href="reading-room.html" class="hover:text-moss transition-colors text-moss font-medium">阅读室</a>
+      <a href="bookshelf.html" class="hover:text-moss transition-colors">书架</a>
+      <a href="notes.html" class="hover:text-moss transition-colors">读书笔记</a>
+      <a href="community.html" class="hover:text-moss transition-colors">书友圈</a>
+    </div>
+    <div class="flex items-center gap-3">
+      <button id="themeToggle" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-paper-warm transition-colors" aria-label="切换主题">
+        <svg id="iconMoon" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg id="iconSun" width="16" height="16" viewBox="0 0 16 16" fill="none" class="hidden"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<main class="pt-32 pb-20 lg:pt-40 lg:pb-32 px-6 lg:px-10">
+  <div class="max-w-[1400px] mx-auto">
+
+    <!-- 阅读室标题 -->
+    <div class="mb-16 lg:mb-20">
+      <p class="text-xs uppercase tracking-[0.22em] text-ink-500 mb-4 slide-in">沉浸式阅读</p>
+      <h1 class="font-display text-[clamp(2.5rem,6vw,5rem)] leading-[1.05] tracking-tight font-medium">
+        <span class="reveal-line"><span>阅读室</span></span>
+        <span class="reveal-line"><span class="italic font-normal text-moss" style="transition-delay: 0.15s;">安静的角落</span></span>
+      </h1>
+      <p class="mt-6 max-w-[52ch] text-lg text-ink-500 leading-relaxed slide-in" style="transition-delay: 0.2s;">在这里，你可以沉浸在书的世界中，不受打扰。我们为你准备了舒适的阅读环境和专注工具。</p>
+    </div>
+
+    <!-- 阅读场景扑克牌 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center mb-24">
+      <div class="lg:col-span-7 slide-in">
+        <h2 class="font-display text-3xl lg:text-4xl font-medium leading-tight mb-6">选择你的阅读场景</h2>
+        <p class="text-ink-500 leading-relaxed mb-8">点击卡片切换不同的阅读氛围，找到最适合你的场景。</p>
+        <div class="flex items-center gap-4">
+          <button id="scenePauseBtn" class="glass w-9 h-9 rounded-full flex items-center justify-center hover:bg-moss hover:text-white transition-all magnetic" data-magnetic aria-label="暂停切换">
+            <svg id="iconPause" width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="3" y="2" width="2" height="8" fill="currentColor"/><rect x="7" y="2" width="2" height="8" fill="currentColor"/></svg>
+            <svg id="iconPlay" width="12" height="12" viewBox="0 0 12 12" fill="none" class="hidden"><path d="M3 2L10 6L3 10V2Z" fill="currentColor"/></svg>
+          </button>
+          <button id="sceneNextBtn" class="glass w-9 h-9 rounded-full flex items-center justify-center hover:bg-moss hover:text-white transition-all magnetic" data-magnetic aria-label="下一张">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2L8 6L4 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="lg:col-span-5 relative slide-in-right" style="transition-delay: 0.2s;">
+        <div class="card-stack" id="sceneCardStack" aria-label="阅读场景切换"></div>
+        <div class="absolute top-4 left-4 z-20 flex items-center gap-1.5" id="sceneDots"></div>
+      </div>
+    </div>
+
+    <!-- 阅读工具 -->
+    <div class="mb-24 slide-in-up">
+      <h2 class="font-display text-3xl lg:text-4xl font-medium leading-tight mb-8">阅读工具</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="rounded-3xl p-8 transition-transform duration-500 hover:-translate-y-2" style="background: var(--accent-tint);">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6" style="background: var(--accent); color: #fff;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+          </div>
+          <h3 class="font-display text-2xl font-medium mb-3">阅读计时器</h3>
+          <p class="text-ink-500 text-sm leading-relaxed">专注阅读，记录每一刻。支持番茄钟模式，帮助你保持阅读节奏。</p>
+          <button class="btn-primary px-6 py-2.5 rounded-full text-sm font-medium mt-6 magnetic" data-magnetic onclick="showToast('计时器功能开发中')">开始计时</button>
+        </div>
+        <div class="rounded-3xl p-8 transition-transform duration-500 hover:-translate-y-2 bg-ink-900 text-white">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6 bg-moss text-white">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <h3 class="font-display text-2xl font-medium mb-3">专注模式</h3>
+          <p class="text-white/70 text-sm leading-relaxed">隐藏 distractions，只留下书页和你的思绪。支持自定义背景和字体。</p>
+          <button class="btn-ghost px-6 py-2.5 rounded-full text-sm font-medium mt-6 border-white/30 text-white hover:bg-white hover:text-ink-900 magnetic" data-magnetic onclick="showToast('专注模式开发中')">进入专注</button>
+        </div>
+        <div class="rounded-3xl p-8 transition-transform duration-500 hover:-translate-y-2" style="background: var(--bg-elevated); border: 1px solid var(--line);">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6 bg-moss text-white">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+          <h3 class="font-display text-2xl font-medium mb-3">笔记导出</h3>
+          <p class="text-ink-500 text-sm leading-relaxed">随时记录阅读感悟，支持导出为 Markdown 或 PDF 格式，方便整理分享。</p>
+          <button class="btn-ghost px-6 py-2.5 rounded-full text-sm font-medium mt-6 magnetic" data-magnetic onclick="showToast('导出功能开发中')">导出笔记</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 今日推荐阅读 -->
+    <div class="mb-24">
+      <div class="flex items-end justify-between mb-8">
+        <h2 class="font-display text-3xl lg:text-4xl font-medium leading-tight slide-in">今日推荐阅读</h2>
+        <button class="btn-ghost px-5 py-2.5 rounded-full text-sm magnetic slide-in-right" data-magnetic onclick="showToast('更多推荐即将上线')">浏览全部</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <article class="rounded-3xl overflow-hidden transition-transform duration-500 hover:-translate-y-2 cursor-pointer slide-in-up" style="transition-delay: 0.1s;" onclick="showToast('正在打开《时间的秩序》')">
+          <div class="aspect-[16/10] relative"><img src="https://picsum.photos/seed/time-order-physics-book/600/375" alt="时间的秩序" class="w-full h-full object-cover" loading="lazy"/><div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div></div>
+          <div class="absolute bottom-0 left-0 right-0 p-6 text-white">
+            <p class="text-xs uppercase tracking-[0.18em] opacity-80 mb-2">主读 · 物理学随笔</p>
+            <h3 class="font-display text-2xl font-medium">时间的秩序</h3>
+            <p class="text-sm opacity-80 mt-1">卡洛 · 罗韦利</p>
+          </div>
+        </article>
+        <article class="rounded-3xl overflow-hidden transition-transform duration-500 hover:-translate-y-2 cursor-pointer slide-in-up" style="transition-delay: 0.2s;" onclick="showToast('正在打开《百年孤独》')">
+          <div class="aspect-[16/10] relative"><img src="https://picsum.photos/seed/macondo-rain-yellow-butterflies/600/375" alt="百年孤独" class="w-full h-full object-cover" loading="lazy"/><div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div></div>
+          <div class="absolute bottom-0 left-0 right-0 p-6 text-white">
+            <p class="text-xs uppercase tracking-[0.18em] opacity-80 mb-2">重读 · 经典</p>
+            <h3 class="font-display text-2xl font-medium">百年孤独</h3>
+            <p class="text-sm opacity-80 mt-1">加西亚 · 马尔克斯</p>
+          </div>
+        </article>
+        <article class="rounded-3xl overflow-hidden transition-transform duration-500 hover:-translate-y-2 cursor-pointer slide-in-up" style="transition-delay: 0.3s;" onclick="showToast('正在打开《置身事内》')">
+          <div class="aspect-[16/10] relative"><img src="https://picsum.photos/seed/chinese-economy-book-spreadsheet/600/375" alt="置身事内" class="w-full h-full object-cover" loading="lazy"/><div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"></div></div>
+          <div class="absolute bottom-0 left-0 right-0 p-6 text-white">
+            <p class="text-xs uppercase tracking-[0.18em] opacity-80 mb-2">非虚构 · 经济</p>
+            <h3 class="font-display text-2xl font-medium">置身事内</h3>
+            <p class="text-sm opacity-80 mt-1">兰小欢</p>
+          </div>
+        </article>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- 页脚 -->
+<footer class="px-6 lg:px-10 pt-20 pb-12 border-t border-ink-300/30">
+  <div class="max-w-[1400px] mx-auto">
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-ink-500">
+      <p>墨册阅读社区 · 2019 至今 · 仅以邮件往来</p>
+      <div class="flex items-center gap-6">
+        <a href="index.html" class="hover:text-moss transition-colors">返回首页</a>
+        <button id="backToTop" class="hover:text-moss transition-colors magnetic" data-magnetic>回到顶部 ↑</button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div id="toast" class="toast fixed bottom-8 left-1/2 -translate-x-1/2 z-[90] glass rounded-full px-6 py-3 text-sm font-medium pointer-events-none"><span id="toastText">提示</span></div>
+
+<script>
+  // 主题
+  const themeToggle = document.getElementById('themeToggle');
+  const iconMoon = document.getElementById('iconMoon');
+  const iconSun = document.getElementById('iconSun');
+  const html = document.documentElement;
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) { html.dataset.theme = savedTheme; iconMoon.classList.toggle('hidden', savedTheme === 'dark'); iconSun.classList.toggle('hidden', savedTheme === 'light'); }
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) { html.dataset.theme = 'dark'; iconMoon.classList.add('hidden'); iconSun.classList.remove('hidden'); }
+  themeToggle.addEventListener('click', (e) => {
+    const isDark = html.dataset.theme === 'dark';
+    const ripple = document.createElement('div'); ripple.className = 'theme-ripple';
+    const rect = themeToggle.getBoundingClientRect();
+    ripple.style.left = (rect.left + rect.width/2 - 10) + 'px'; ripple.style.top = (rect.top + rect.height/2 - 10) + 'px';
+    ripple.style.background = isDark ? 'rgba(45,74,62,0.3)' : 'rgba(127,184,158,0.3)';
+    document.body.appendChild(ripple); setTimeout(() => ripple.remove(), 800);
+    html.dataset.theme = isDark ? 'light' : 'dark';
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    iconMoon.classList.toggle('hidden', !isDark); iconSun.classList.toggle('hidden', isDark);
+    showToast(isDark ? '已切换到浅色模式' : '已切换到深色模式');
+  });
+
+  // Toast
+  let toastTimer;
+  function showToast(text) { const t = document.getElementById('toast'); document.getElementById('toastText').textContent = text; t.classList.add('is-visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('is-visible'), 2800); }
+
+  // 汉堡菜单
+  function toggleHamburger() { document.getElementById('hamburgerPanel').classList.toggle('open'); }
+  document.addEventListener('click', e => { if (!e.target.closest('#hamburgerBtn') && !e.target.closest('#hamburgerPanel')) document.getElementById('hamburgerPanel').classList.remove('open'); });
+
+  // 回到顶部
+  document.getElementById('backToTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  // 磁吸
+  function bindMagnetic() { document.querySelectorAll('[data-magnetic]').forEach(el => { if (el.dataset.magneticBound) return; el.dataset.magneticBound = '1'; el.addEventListener('mousemove', e => { const r = el.getBoundingClientRect(); el.style.transform = `translate(${(e.clientX-r.left-r.width/2)*0.25}px, ${(e.clientY-r.top-r.height/2)*0.25}px)`; }); el.addEventListener('mouseleave', () => { el.style.transform = ''; }); }); }
+  bindMagnetic();
+
+  // 场景扑克牌
+  const sceneCards = [
+    { img:'https://picsum.photos/seed/quiet-bookshelf-amber-light/800/1000', alt:'立秋午后的旧书架', theme:'温馨氛围', title:'午后书房，阳光透过窗棂' },
+    { img:'https://picsum.photos/seed/reading-by-window-rain-afternoon/800/1000', alt:'窗边读书的午后', theme:'雨天阅读', title:'雨声伴读，思绪飘远' },
+    { img:'https://picsum.photos/seed/old-handwritten-letter-ink/800/1000', alt:'手写的读书札记', theme:'深夜独处', title:'夜深人静，与书对话' },
+    { img:'https://picsum.photos/seed/autumn-leaves-book-pages/800/1000', alt:'秋叶与书页', theme:'自然之趣', title:'秋叶飘落，书页翻动' },
+    { img:'https://picsum.photos/seed/quiet-library-corner-lamp/800/1000', alt:'安静的图书馆角落', theme:'图书馆', title:'书香门第，静谧时光' },
+  ];
+  const sceneStack = document.getElementById('sceneCardStack');
+  const sceneDots = document.getElementById('sceneDots');
+  let currentScene = 0, sceneTimer = null, userPaused = false, hoverPaused = false;
+  sceneStack.innerHTML = sceneCards.map((c,i) => `<div class="card ${i===0?'':'flying'}" data-index="${i}" onclick="sceneCardClick(${i})"><div class="card-inner"><img src="${c.img}" alt="${c.alt}" class="w-full h-full object-cover" loading="${i===0?'eager':'lazy'}"/><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div><div class="absolute bottom-6 left-6 right-6 glass rounded-2xl p-5"><p class="text-xs uppercase tracking-[0.18em] text-moss mb-2">${c.theme}</p><p class="font-display text-2xl font-medium leading-tight">${c.title}</p></div></div></div>`).join('');
+  sceneDots.innerHTML = sceneCards.map((_,i) => `<button class="scene-dot transition-all" data-index="${i}" onclick="goToScene(${i})" aria-label="切换到第 ${i+1} 张" style="width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.5); ${i===0?'width: 18px; background: #fff;':''}"></button>`).join('');
+  function updateSceneDots() { sceneDots.querySelectorAll('.scene-dot').forEach((d,i) => { d.style.width = i===currentScene?'18px':'6px'; d.style.background = i===currentScene?'#fff':'rgba(255,255,255,0.5)'; }); }
+  function goToScene(index) { if (index===currentScene) return; const cards = sceneStack.querySelectorAll('.card'); cards[currentScene].classList.add('flying'); setTimeout(() => { cards.forEach((c,i) => { if (i===index) c.classList.remove('flying'); }); currentScene = index; updateSceneDots(); }, 50); setTimeout(() => { cards.forEach((c,i) => { if (i!==currentScene) c.classList.add('flying'); }); }, 1200); }
+  function nextScene() { goToScene((currentScene+1) % sceneCards.length); }
+  function startSceneTimer() { if (sceneTimer) clearInterval(sceneTimer); sceneTimer = setInterval(() => { if (!userPaused && !hoverPaused) nextScene(); }, 4500); }
+  function sceneCardClick(i) { if (i !== currentScene) goToScene(i); }
+  document.getElementById('scenePauseBtn').addEventListener('click', () => { userPaused = !userPaused; document.getElementById('iconPause').classList.toggle('hidden', userPaused); document.getElementById('iconPlay').classList.toggle('hidden', !userPaused); showToast(userPaused ? '已暂停切换' : '已继续切换'); });
+  document.getElementById('sceneNextBtn').addEventListener('click', () => { nextScene(); if (!userPaused) startSceneTimer(); });
+  const sceneObserver = new IntersectionObserver(entries => { entries.forEach(e => { if (!e.isIntersecting) { if (sceneTimer) { clearInterval(sceneTimer); sceneTimer = null; } } else { if (!sceneTimer && !userPaused) startSceneTimer(); } }); }, { threshold: 0.1 });
+  sceneObserver.observe(sceneStack);
+  sceneStack.addEventListener('mouseenter', () => { hoverPaused = true; });
+  sceneStack.addEventListener('mouseleave', () => { hoverPaused = false; });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) startSceneTimer();
+
+  // GSAP 动画
+  if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+    document.querySelectorAll('.reveal-line').forEach((line,i) => { ScrollTrigger.create({ trigger: line, start: 'top 90%', once: true, onEnter: () => setTimeout(() => line.classList.add('is-in'), i*120) }); });
+    document.querySelectorAll('.scroll-reveal').forEach(el => { ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => el.classList.add('is-in') }); });
+    document.querySelectorAll('.slide-in').forEach(el => { ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => el.classList.add('is-in') }); });
+    document.querySelectorAll('.slide-in-right').forEach(el => { ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => el.classList.add('is-in') }); });
+    document.querySelectorAll('.slide-in-up').forEach(el => { ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => el.classList.add('is-in') }); });
+  } else {
+    document.querySelectorAll('.reveal-line, .scroll-reveal, .slide-in, .slide-in-right, .slide-in-up').forEach(el => el.classList.add('is-in'));
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { document.querySelectorAll('.reveal-line, .scroll-reveal, .slide-in, .slide-in-right, .slide-in-up').forEach(el => el.classList.add('is-in')); }
+</script>
+</body>
+</html>

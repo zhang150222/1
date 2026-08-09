@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>墨册 · 阅读是一种慢长的相遇</title>
+<meta name="description" content="墨册是一个为长期阅读者搭建的阅读社区。我们记录、分享、讨论真正值得读完的书。" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { serif: ['"Cormorant Garamond"', 'Georgia', 'serif'], sans: ['Geist', 'system-ui', 'sans-serif'] },
+        colors: {
+          ink: { 900: '#1a1a1a', 700: '#3a3a3a', 500: '#6b6b6b', 300: '#a8a8a8' },
+          paper: { DEFAULT: '#fafaf7', warm: '#f5f2ec', cool: '#f4f5f3' },
+          moss: { DEFAULT: '#2d4a3e', dark: '#1f3a2e', light: '#4a6b5d', tint: '#e8efea' },
+        },
+      },
+    },
+  };
+</script>
+<style>
+  :root { --bg: #fafaf7; --bg-elevated: #ffffff; --ink: #1a1a1a; --ink-muted: #6b6b6b; --ink-subtle: #a8a8a8; --accent: #2d4a3e; --accent-dark: #1f3a2e; --accent-tint: #e8efea; --line: #e8e6e1; --glass-bg: rgba(255,255,255,0.65); --glass-border: rgba(255,255,255,0.85); --shadow-tint: rgba(45,74,62,0.08); }
+  [data-theme="dark"] { --bg: #14171a; --bg-elevated: #1c2024; --ink: #ececec; --ink-muted: #b8b8b8; --ink-subtle: #7a7a7a; --accent: #7fb89e; --accent-dark: #6aa589; --accent-tint: #1f2d27; --line: #2a2e32; --glass-bg: rgba(28,32,36,0.65); --glass-border: rgba(255,255,255,0.12); --shadow-tint: rgba(0,0,0,0.4); }
+  * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Geist', system-ui, sans-serif; transition: background 0.5s ease, color 0.5s ease; overflow-x: hidden; }
+  .font-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+  .glass { background: var(--glass-bg); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 18px 60px var(--shadow-tint); }
+  [data-theme="dark"] .glass { box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 18px 60px var(--shadow-tint); }
+  @media (prefers-reduced-transparency: reduce) { .glass { background: var(--bg-elevated); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+  .btn-primary { background: var(--accent); color: #fff; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), background 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 4px 14px rgba(45,74,62,0.18); }
+  .btn-primary:hover { background: var(--accent-dark); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(45,74,62,0.28); }
+  .btn-primary:active { transform: translateY(0) scale(0.98); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+  .btn-ghost:active { transform: scale(0.98); }
+  .magnetic { transition: transform 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .reveal-line { overflow: hidden; display: block; }
+  .reveal-line > span { display: inline-block; transform: translateY(110%); opacity: 0; }
+  .reveal-line.is-in > span { transform: translateY(0); opacity: 1; transition: transform 1.1s cubic-bezier(0.16,1,0.3,1), opacity 1.1s ease; }
+  .scroll-reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s cubic-bezier(0.16,1,0.3,1), transform 1s cubic-bezier(0.16,1,0.3,1); }
+  .scroll-reveal.is-in { opacity: 1; transform: translateY(0); }
+  .book-spine { transition: transform 0.6s cubic-bezier(0.16,1,0.3,1), box-shadow 0.6s ease; transform-style: preserve-3d; }
+  .book-spine:hover { transform: translateY(-12px) rotateY(-6deg); box-shadow: -8px 14px 30px rgba(0,0,0,0.25); }
+  .bento-cell { transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+  .bento-cell:hover { transform: translateY(-4px); }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+  .breathing { animation: breathe 8s ease-in-out infinite; }
+  .shelf-track { display: flex; gap: 1.5rem; will-change: transform; }
+  .stat-number { font-feature-settings: "tnum"; }
+  ::selection { background: var(--accent); color: #fff; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--ink-subtle); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }
+  .modal-overlay { background: rgba(20, 23, 26, 0.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .toast { transform: translateY(120%); transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+  .toast.is-visible { transform: translateY(0); }
+  .mobile-menu { transform: translateX(100%); transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+  .mobile-menu.is-open { transform: translateX(0); }
+  .progress-bar { height: 2px; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } .reveal-line > span { transform: translateY(0); opacity: 1; } .scroll-reveal { opacity: 1; transform: none; } .breathing { animation: none; } html { scroll-behavior: auto; } }
+  .card-stack { position: relative; aspect-ratio: 4/5; perspective: 1600px; }
+  .card-stack .card { position: absolute; inset: 0; border-radius: 6px; overflow: hidden; transform-origin: 50% 120%; transition: transform 1.1s cubic-bezier(0.34,1.2,0.4,1), opacity 0.7s ease, box-shadow 0.5s ease; box-shadow: 0 18px 60px rgba(0,0,0,0.18); will-change: transform, opacity; cursor: pointer; }
+  .card-stack .card.flying { transform: translateX(125%) rotate(14deg) translateY(-12px); opacity: 0; pointer-events: none; }
+  .card-stack .card .card-inner { position: relative; width: 100%; height: 100%; }
+  .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.4); transform: scale(0); animation: rippleAnim 0.7s ease-out; pointer-events: none; }
+  [data-theme="dark"] .ripple { background: rgba(255,255,255,0.18); }
+  @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+  .bento-cell { position: relative; }
+  .bento-cell::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, transparent 0%, var(--accent) 50%, transparent 100%); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
+  .bento-cell:hover::before { opacity: 0.6; }
+  .theme-ripple { position: fixed; width: 20px; height: 20px; border-radius: 50%; pointer-events: none; z-index: 9999; animation: themeRipple 0.8s ease-out forwards; }
+  @keyframes themeRipple { 0% { transform: scale(0); opacity: 0.5; } 100% { transform: scale(20); opacity: 0; } }
+  /* 汉堡菜单 */
+  .hamburger-panel { transform: translateY(-10px) scale(0.95); opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
+  .hamburger-panel.open { transform: translateY(0) scale(1); opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body class="font-sans">
+
+<div class="progress-bar fixed top-0 left-0 right-0 z-[70]" id="progressBar"></div>
+
+<!-- 导航 -->
+<nav class="fixed top-0 left-0 right-0 z-[60] glass">
+  <div class="max-w-[1400px] mx-auto px-6 lg:px-10 h-[68px] flex items-center justify-between">
+    <!-- 左上角汉堡菜单 -->
+    <div class="relative">
+      <button id="hamburgerBtn" class="flex items-center justify-center w-10 h-10 rounded-xl hover:bg-paper-warm transition-colors" onclick="toggleHamburger()" aria-label="功能菜单">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+          <line x1="2" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="2" y1="14" x2="16" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <!-- 汉堡菜单弹出 -->
+      <div id="hamburgerPanel" class="hamburger-panel absolute left-0 top-[52px] w-60 glass rounded-2xl p-4 shadow-2xl z-[75]">
+        <p class="text-[10px] uppercase tracking-[0.2em] text-ink-500 mb-3 px-3">功能</p>
+        <div class="space-y-1">
+          <a href="reading-room.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: var(--accent-tint); color: var(--accent);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+            <span class="text-sm">阅读室</span>
+          </a>
+          <a href="bookshelf.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-ink-900 text-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+            <span class="text-sm">书架</span>
+          </a>
+          <a href="notes.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-moss text-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+            <span class="text-sm">读书笔记</span>
+          </a>
+          <a href="community.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-paper-warm transition-colors">
+            <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: #f5f2ec; color: #6b6b6b;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <span class="text-sm">书友圈</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <a href="#top" class="flex items-center gap-3 group" data-magnetic>
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="3" y="5" width="9" height="18" rx="1" stroke="currentColor" stroke-width="1.5" class="text-moss"/>
+        <rect x="16" y="5" width="9" height="18" rx="1" stroke="currentColor" stroke-width="1.5" class="text-moss"/>
+        <line x1="7.5" y1="9" x2="7.5" y2="19" stroke="currentColor" stroke-width="1" class="text-moss-light"/>
+      </svg>
+      <span class="font-display text-2xl font-semibold tracking-tight">墨册</span>
+    </a>
+
+    <div class="hidden lg:flex items-center gap-9 text-sm">
+      <a href="#featured" class="hover:text-moss transition-colors" data-nav>本月精选</a>
+      <a href="#philosophy" class="hover:text-moss transition-colors" data-nav>阅读理念</a>
+      <a href="#shelf" class="hover:text-moss transition-colors" data-nav>书友书架</a>
+      <a href="#journal" class="hover:text-moss transition-colors" data-nav>读书札记</a>
+      <a href="#join" class="hover:text-moss transition-colors" data-nav>加入书会</a>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="searchBtn" class="hidden sm:flex items-center justify-center w-9 h-9 rounded-full hover:bg-paper-warm transition-colors" aria-label="搜索">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="11" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button id="themeToggle" class="flex items-center justify-center w-9 h-9 rounded-full hover:bg-paper-warm transition-colors" aria-label="切换主题">
+        <svg id="iconMoon" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg id="iconSun" width="16" height="16" viewBox="0 0 16 16" fill="none" class="hidden"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="1" x2="8" y2="3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="13" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="1" y1="8" x2="3" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="13" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <button id="joinBtnNav" class="btn-primary hidden md:inline-flex items-center px-5 py-2 rounded-full text-sm font-medium magnetic" data-magnetic>开始阅读</button>
+      <button id="menuToggle" class="lg:hidden flex items-center justify-center w-9 h-9 rounded-full hover:bg-paper-warm transition-colors" aria-label="菜单">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><line x1="2" y1="5" x2="16" y2="5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="13" x2="16" y2="13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- 移动端菜单 -->
+<div id="mobileMenu" class="mobile-menu fixed top-0 right-0 bottom-0 w-[80vw] max-w-sm z-[65] glass lg:hidden">
+  <div class="pt-24 px-8 flex flex-col gap-6 text-lg font-display">
+    <a href="#featured" class="mobile-link">本月精选</a>
+    <a href="#philosophy" class="mobile-link">阅读理念</a>
+    <a href="#shelf" class="mobile-link">书友书架</a>
+    <a href="#journal" class="mobile-link">读书札记</a>
+    <a href="#join" class="mobile-link">加入书会</a>
+    <button class="btn-primary mt-4 py-3 rounded-full text-sm" onclick="closeMobileMenu(); openModal('joinModal');">开始阅读</button>
+  </div>
+</div>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="min-h-[100dvh] pt-32 pb-20 lg:pt-40 lg:pb-32 px-6 lg:px-10 relative overflow-hidden">
+    <div class="absolute inset-0 -z-10 opacity-[0.5]" style="background: radial-gradient(circle at 80% 20%, var(--accent-tint) 0%, transparent 50%);"></div>
+    <div class="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+      <div class="lg:col-span-7 relative z-10">
+        <p class="font-sans text-xs uppercase tracking-[0.22em] text-moss mb-6 scroll-reveal" style="transition-delay: 0.1s;">第 037 期 · 立秋读单</p>
+        <h1 class="font-display text-[clamp(3rem,8vw,7rem)] leading-[1.02] tracking-tight font-medium">
+          <span class="reveal-line"><span>阅读是一种</span></span>
+          <span class="reveal-line"><span class="italic font-normal text-moss" style="transition-delay: 0.15s;">慢长的</span><span>相遇</span></span>
+        </h1>
+        <p class="mt-10 max-w-[52ch] text-lg text-ink-500 leading-relaxed scroll-reveal" style="transition-delay: 0.4s;">墨册是为长期阅读者搭建的私密社区。我们不追新, 不堆量, 只记录那些值得花一周时间慢慢读完的书, 以及读完之后留在心里的回声。</p>
+        <div class="mt-12 flex flex-wrap items-center gap-4 scroll-reveal" style="transition-delay: 0.6s;">
+          <button class="btn-primary px-7 py-3.5 rounded-full text-sm font-medium magnetic" data-magnetic onclick="openModal('joinModal')">加入书会</button>
+          <button class="btn-ghost px-7 py-3.5 rounded-full text-sm font-medium magnetic" data-magnetic onclick="document.getElementById('featured').scrollIntoView({behavior:'smooth'})">看看本月读什么</button>
+        </div>
+        <div class="mt-16 flex items-center gap-8 scroll-reveal" style="transition-delay: 0.8s;">
+          <button class="text-left group magnetic" data-magnetic onclick="showToast('已有 12,480 位读者与墨册同行')">
+            <div class="font-display text-3xl font-medium stat-number group-hover:text-moss transition-colors" data-count="12480">0</div>
+            <p class="text-xs text-ink-500 mt-1 uppercase tracking-wider group-hover:text-moss transition-colors">活跃读者</p>
+          </button>
+          <div class="w-px h-10 bg-ink-300/40"></div>
+          <button class="text-left group magnetic" data-magnetic onclick="showToast('8 月共读 326 本, 涵盖 4 大主题')">
+            <div class="font-display text-3xl font-medium stat-number group-hover:text-moss transition-colors" data-count="326">0</div>
+            <p class="text-xs text-ink-500 mt-1 uppercase tracking-wider group-hover:text-moss transition-colors">本月共读书目</p>
+          </button>
+          <div class="w-px h-10 bg-ink-300/40 hidden sm:block"></div>
+          <button class="text-left group hidden sm:block magnetic" data-magnetic onclick="showToast('读者札记共 89 篇')">
+            <div class="font-display text-3xl font-medium stat-number group-hover:text-moss transition-colors" data-count="89">0</div>
+            <p class="text-xs text-ink-500 mt-1 uppercase tracking-wider group-hover:text-moss transition-colors">读者札记</p>
+          </button>
+        </div>
+      </div>
+      <!-- Hero 扑克牌 -->
+      <div class="lg:col-span-5 relative scroll-reveal" style="transition-delay: 0.3s;">
+        <div class="card-stack" id="heroCardStack" aria-label="本月阅读场景切换"></div>
+        <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
+          <button id="cardPauseBtn" class="glass w-9 h-9 rounded-full flex items-center justify-center hover:bg-moss hover:text-white transition-all magnetic" data-magnetic aria-label="暂停切换">
+            <svg id="iconPause" width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="3" y="2" width="2" height="8" fill="currentColor"/><rect x="7" y="2" width="2" height="8" fill="currentColor"/></svg>
+            <svg id="iconPlay" width="12" height="12" viewBox="0 0 12 12" fill="none" class="hidden"><path d="M3 2L10 6L3 10V2Z" fill="currentColor"/></svg>
+          </button>
+          <button id="cardNextBtn" class="glass w-9 h-9 rounded-full flex items-center justify-center hover:bg-moss hover:text-white transition-all magnetic" data-magnetic aria-label="下一张">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2L8 6L4 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="absolute top-4 left-4 z-20 flex items-center gap-1.5" id="cardDots"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 本月精选 -->
+  <section id="featured" class="py-24 lg:py-36 px-6 lg:px-10">
+    <div class="max-w-[1400px] mx-auto">
+      <div class="mb-16 lg:mb-20 scroll-reveal">
+        <p class="text-xs uppercase tracking-[0.22em] text-ink-500 mb-4">八月精选</p>
+        <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.05] tracking-tight font-medium max-w-[14ch]">四本书, <span class="italic font-normal text-moss">一次关于时间的</span>对话</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-5 lg:gap-6">
+        <article class="bento-cell md:col-span-4 relative rounded-3xl overflow-hidden group cursor-pointer" onclick="openBookModal('时间的秩序')">
+          <div class="aspect-[16/10] relative"><img src="https://picsum.photos/seed/time-order-physics-book/1200/750" alt="时间的秩序" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy"/><div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div></div>
+          <div class="absolute bottom-0 left-0 right-0 p-8 lg:p-10 text-white">
+            <p class="text-xs uppercase tracking-[0.2em] opacity-80 mb-3">主读 · 物理学随笔</p>
+            <h3 class="font-display text-3xl lg:text-5xl font-medium leading-tight">时间的秩序</h3>
+            <p class="mt-3 text-sm opacity-80 max-w-md">卡洛 · 罗韦利 · 湖南科技出版社</p>
+          </div>
+        </article>
+        <article class="bento-cell md:col-span-2 rounded-3xl p-8 lg:p-10 flex flex-col justify-between cursor-pointer" style="background: var(--accent-tint); color: var(--accent);" onclick="openBookModal('追忆似水年华')">
+          <div><p class="text-xs uppercase tracking-[0.2em] opacity-70 mb-4">共读 · 长篇</p><h3 class="font-display text-2xl lg:text-3xl font-medium leading-tight">追忆似水年华</h3><p class="text-sm mt-2 opacity-70">马塞尔 · 普鲁斯特</p></div>
+          <div class="mt-8"><div class="text-5xl font-display font-medium">7</div><p class="text-xs uppercase tracking-wider opacity-70 mt-1">卷 · 共 3000 余页</p></div>
+        </article>
+        <article class="bento-cell md:col-span-2 rounded-3xl p-8 lg:p-10 flex flex-col justify-between bg-ink-900 text-white cursor-pointer" onclick="openBookModal('百年孤独')">
+          <div><p class="text-xs uppercase tracking-[0.2em] text-moss-light opacity-90 mb-4">重读 · 经典</p><h3 class="font-display text-2xl lg:text-3xl font-medium leading-tight">百年孤独</h3><p class="text-sm mt-2 opacity-70">加西亚 · 马尔克斯</p></div>
+          <p class="mt-8 text-sm opacity-70 max-w-[24ch]">第三次重读, 这次我们读家族谱系而不是魔幻。</p>
+        </article>
+        <article class="bento-cell md:col-span-6 rounded-3xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 cursor-pointer" onclick="openBookModal('置身事内')">
+          <div class="relative aspect-square sm:aspect-auto"><img src="https://picsum.photos/seed/chinese-economy-book-spreadsheet/600/600" alt="置身事内" class="w-full h-full object-cover" loading="lazy"/></div>
+          <div class="p-8 lg:p-10 flex flex-col justify-center" style="background: var(--bg-elevated);"><p class="text-xs uppercase tracking-[0.2em] text-moss mb-3">非虚构 · 经济</p><h3 class="font-display text-2xl lg:text-3xl font-medium leading-tight">置身事内</h3><p class="text-sm mt-2 text-ink-500">兰小欢 · 上海人民出版社</p><p class="mt-4 text-sm text-ink-500 leading-relaxed max-w-[34ch]">理解中国政府与经济发展的入门钥匙。读完会重新看一遍每天的新闻。</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阅读理念 -->
+  <section id="philosophy" class="py-24 lg:py-40 px-6 lg:px-10 relative">
+    <div class="max-w-[1100px] mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        <div class="lg:col-span-3 lg:sticky lg:top-32 scroll-reveal">
+          <p class="font-sans text-xs uppercase tracking-[0.22em] text-moss mb-3">阅读理念</p>
+          <p class="font-display text-sm text-ink-500 italic">于 2019 年立春写下, 至今未改</p>
+        </div>
+        <div class="lg:col-span-9">
+          <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.08] tracking-tight font-medium scroll-reveal">我们相信, 一本书<span class="italic text-moss">值得被读完</span>, 而不是被收藏。</h2>
+          <div class="mt-12 grid grid-cols-1 md:grid-cols-2 gap-10 text-ink-700 leading-[1.85] text-[17px] scroll-reveal" style="transition-delay: 0.2s;">
+            <p>在信息被切成碎屑的时代, 我们选择把时间还给那些缓慢生长的文字。墨册不推送热点, 不罗列书单, 我们陪读者一起把一本书从头到尾读完, 然后坐下来, 慢慢聊。</p>
+            <p>每月一期, 四本主书, 一条主线。读者可以选择其中一本深入共读, 也可以全部读完。我们不考核进度, 不奖励打卡, 我们只在意你是否真的读到了那一页, 那一句, 那个让你停下来的瞬间。</p>
+          </div>
+          <blockquote class="mt-20 lg:mt-28 relative scroll-reveal" style="transition-delay: 0.3s;">
+            <div class="absolute -left-4 top-0 bottom-0 w-px bg-moss/40"></div>
+            <p class="font-display italic text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.3] font-normal text-ink-900 max-w-[24ch]">读书不是为了知道更多, 是为了在某个清晨突然明白一件早就该明白的事。</p>
+            <footer class="mt-6 text-sm text-ink-500"><span>林知白</span><span class="mx-2">/</span><span>墨册创办人</span></footer>
+          </blockquote>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 书友书架 -->
+  <section id="shelf" class="py-24 lg:py-32 overflow-hidden">
+    <div class="px-6 lg:px-10 max-w-[1400px] mx-auto mb-12 flex items-end justify-between scroll-reveal">
+      <div><p class="text-xs uppercase tracking-[0.22em] text-ink-500 mb-3">书友书架</p><h2 class="font-display text-[clamp(2rem,4vw,3.5rem)] leading-tight font-medium">本周被反复翻开的书</h2></div>
+      <div class="hidden md:flex items-center gap-2">
+        <button id="shelfPrev" class="w-10 h-10 rounded-full border border-ink-300/50 flex items-center justify-center hover:bg-moss hover:text-white hover:border-moss transition-all magnetic" data-magnetic aria-label="上一组"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 3L5 7l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="shelfNext" class="w-10 h-10 rounded-full border border-ink-300/50 flex items-center justify-center hover:bg-moss hover:text-white hover:border-moss transition-all magnetic" data-magnetic aria-label="下一组"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="shelf-track" id="shelfTrack"></div>
+  </section>
+
+  <!-- 读书札记 -->
+  <section id="journal" class="py-24 lg:py-36 px-6 lg:px-10">
+    <div class="max-w-[1100px] mx-auto">
+      <div class="mb-16 scroll-reveal flex items-end justify-between flex-wrap gap-4">
+        <div><p class="text-xs uppercase tracking-[0.22em] text-ink-500 mb-3">读书札记</p><h2 class="font-display text-[clamp(2rem,4vw,3.5rem)] leading-tight font-medium">书友最近的回声</h2></div>
+        <button class="btn-ghost px-5 py-2.5 rounded-full text-sm magnetic" data-magnetic onclick="showToast('札记区正在迁移, 下周回归')">浏览全部札记</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8">
+        <article class="md:col-span-7 group cursor-pointer scroll-reveal" onclick="openNoteModal('写给重读《百年孤独》的第三个秋天')">
+          <div class="aspect-[16/9] rounded-2xl overflow-hidden mb-5"><img src="https://picsum.photos/seed/macondo-rain-yellow-butterflies/1000/562" alt="百年孤独重读札记" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy"/></div>
+          <p class="text-xs uppercase tracking-[0.18em] text-moss mb-2">札记 · 重读</p>
+          <h3 class="font-display text-3xl lg:text-4xl font-medium leading-tight group-hover:text-moss transition-colors">写给重读《百年孤独》的第三个秋天</h3>
+          <p class="mt-3 text-ink-500 leading-relaxed max-w-[55ch]">前两次我都败在了家族谱系上。这次我画了一张图, 才发现马尔克斯其实根本不在乎谁是谁, 他写的是名字本身的宿命。</p>
+          <div class="mt-5 flex items-center gap-3 text-xs text-ink-500"><span>顾舟</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>8 月 7 日</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>读 14 分钟</span></div>
+        </article>
+        <div class="md:col-span-5 flex flex-col gap-6 lg:gap-8">
+          <article class="group cursor-pointer scroll-reveal" style="transition-delay: 0.15s;" onclick="openNoteModal('关于《时间的秩序》里那个奇怪的图')">
+            <p class="text-xs uppercase tracking-[0.18em] text-moss mb-2">札记 · 物理</p>
+            <h3 class="font-display text-2xl font-medium leading-tight group-hover:text-moss transition-colors">关于《时间的秩序》里那个奇怪的图</h3>
+            <p class="mt-2 text-sm text-ink-500 leading-relaxed max-w-[42ch]">罗韦利画了一张没有时间的宇宙, 我盯着看了十分钟, 然后下楼去泡了杯茶。</p>
+            <div class="mt-4 flex items-center gap-3 text-xs text-ink-500"><span>沈青</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>8 月 5 日</span></div>
+          </article>
+          <article class="group cursor-pointer scroll-reveal" style="transition-delay: 0.3s;" onclick="openNoteModal('普鲁斯特的玛德琳, 这次我没买')">
+            <p class="text-xs uppercase tracking-[0.18em] text-moss mb-2">札记 · 长篇</p>
+            <h3 class="font-display text-2xl font-medium leading-tight group-hover:text-moss transition-colors">普鲁斯特的玛德琳, 这次我没买</h3>
+            <p class="mt-2 text-sm text-ink-500 leading-relaxed max-w-[42ch]">读到第三卷的时候, 我决定不再模仿他喝茶配点心。这本书需要的不是仪式, 是耐心。</p>
+            <div class="mt-4 flex items-center gap-3 text-xs text-ink-500"><span>南野</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>8 月 2 日</span></div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 加入书会 -->
+  <section id="join" class="py-24 lg:py-40 px-6 lg:px-10">
+    <div class="max-w-[1100px] mx-auto">
+      <div class="relative rounded-[2.5rem] overflow-hidden scroll-reveal">
+        <img src="https://picsum.photos/seed/quiet-library-window-afternoon/1600/900" alt="午后图书馆" class="absolute inset-0 w-full h-full object-cover" loading="lazy"/>
+        <div class="absolute inset-0" style="background: linear-gradient(135deg, rgba(20,30,25,0.85) 0%, rgba(20,30,25,0.55) 100%);"></div>
+        <div class="relative p-10 lg:p-20 text-white">
+          <p class="text-xs uppercase tracking-[0.22em] opacity-80 mb-4">加入书会</p>
+          <h2 class="font-display text-[clamp(2.5rem,6vw,5rem)] leading-[1.05] font-medium max-w-[14ch]">找到一群<span class="italic">愿意读完一本书</span>的人</h2>
+          <p class="mt-6 max-w-[48ch] text-base lg:text-lg opacity-85 leading-relaxed">每月一期共读, 每周一次线上茶话, 每本书一份手写导读。我们不卖课, 不卖会员, 只收一点维护费用用于纸本寄送。</p>
+          <form class="mt-12 flex flex-col sm:flex-row gap-3 max-w-md" onsubmit="handleJoinSubmit(event)">
+            <input type="email" required placeholder="你的邮箱" class="flex-1 px-5 py-3.5 rounded-full bg-white/15 backdrop-blur-md border border-white/30 text-white placeholder-white/60 focus:outline-none focus:border-white/70 transition-colors" id="joinEmail"/>
+            <button type="submit" class="btn-primary px-7 py-3.5 rounded-full text-sm font-medium whitespace-nowrap magnetic" data-magnetic>申请加入</button>
+          </form>
+          <p class="mt-4 text-xs opacity-60">每月仅开放 200 个名额, 8 月剩余 47 席。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 页脚 -->
+<footer class="px-6 lg:px-10 pt-20 pb-12 border-t border-ink-300/30">
+  <div class="max-w-[1400px] mx-auto">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-10 mb-16">
+      <div class="col-span-2 md:col-span-1">
+        <div class="flex items-center gap-3 mb-4">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none"><rect x="3" y="5" width="9" height="18" rx="1" stroke="currentColor" stroke-width="1.5" class="text-moss"/><rect x="16" y="5" width="9" height="18" rx="1" stroke="currentColor" stroke-width="1.5" class="text-moss"/></svg>
+          <span class="font-display text-xl font-semibold">墨册</span>
+        </div>
+        <p class="text-sm text-ink-500 max-w-[28ch] leading-relaxed">为长期阅读者搭建的私密社区, 自 2019 年立春起, 每月一期。</p>
+      </div>
+      <div><p class="text-xs uppercase tracking-wider text-ink-500 mb-4">阅读</p><ul class="space-y-2.5 text-sm"><li><a href="#featured" class="hover:text-moss transition-colors" data-nav>本月精选</a></li><li><a href="#shelf" class="hover:text-moss transition-colors" data-nav>书友书架</a></li><li><a href="#journal" class="hover:text-moss transition-colors" data-nav>读书札记</a></li><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('往期读单正在整理中'); event.preventDefault();">往期读单</a></li></ul></div>
+      <div><p class="text-xs uppercase tracking-wider text-ink-500 mb-4">书会</p><ul class="space-y-2.5 text-sm"><li><a href="#join" class="hover:text-moss transition-colors" data-nav>加入方式</a></li><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('线下活动页面即将上线'); event.preventDefault();">线下活动</a></li><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('导读样本请邮件联系'); event.preventDefault();">导读样本</a></li><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('常见问题整理中'); event.preventDefault();">常见问题</a></li></ul></div>
+      <div><p class="text-xs uppercase tracking-wider text-ink-500 mb-4">联络</p><ul class="space-y-2.5 text-sm"><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('邮件: hello@moce.read'); event.preventDefault();">hello@moce.read</a></li><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('请通过邮件订阅公众号'); event.preventDefault();">公众号</a></li><li><a href="#" class="hover:text-moss transition-colors" onclick="showToast('RSS 订阅地址即将公开'); event.preventDefault();">RSS 订阅</a></li></ul></div>
+    </div>
+    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pt-8 border-t border-ink-300/20 text-xs text-ink-500">
+      <p>墨册阅读社区 · 2019 至今 · 仅以邮件往来</p>
+      <div class="flex items-center gap-6">
+        <a href="#" class="hover:text-moss transition-colors" onclick="showToast('隐私条款页面建设中'); event.preventDefault();">隐私条款</a>
+        <a href="#" class="hover:text-moss transition-colors" onclick="showToast('版权说明页面建设中'); event.preventDefault();">版权说明</a>
+        <button id="backToTop" class="hover:text-moss transition-colors magnetic" data-magnetic>回到顶部 ↑</button>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- 搜索 Modal -->
+<div id="searchModal" class="modal-overlay fixed inset-0 z-[80] hidden items-start justify-center pt-24 px-6">
+  <div class="glass rounded-3xl w-full max-w-2xl p-8">
+    <div class="flex items-center gap-4 pb-5 border-b border-ink-300/30">
+      <svg width="20" height="20" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="11" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="text" placeholder="搜索书名、作者或札记..." class="flex-1 bg-transparent text-lg focus:outline-none placeholder-ink-500"/>
+      <button onclick="closeModal('searchModal')" class="text-sm text-ink-500 hover:text-ink-900 transition-colors">ESC</button>
+    </div>
+    <div class="pt-5">
+      <p class="text-xs uppercase tracking-wider text-ink-500 mb-3">热门搜索</p>
+      <div class="flex flex-wrap gap-2">
+        <button class="px-4 py-2 rounded-full bg-paper-warm text-sm hover:bg-moss-tint transition-colors" onclick="performSearch('时间的秩序')">时间的秩序</button>
+        <button class="px-4 py-2 rounded-full bg-paper-warm text-sm hover:bg-moss-tint transition-colors" onclick="performSearch('普鲁斯特')">普鲁斯特</button>
+        <button class="px-4 py-2 rounded-full bg-paper-warm text-sm hover:bg-moss-tint transition-colors" onclick="performSearch('马尔克斯')">马尔克斯</button>
+        <button class="px-4 py-2 rounded-full bg-paper-warm text-sm hover:bg-moss-tint transition-colors" onclick="performSearch('非虚构')">非虚构</button>
+      </div>
+      <div id="searchResults" class="mt-6"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 加入书会 Modal -->
+<div id="joinModal" class="modal-overlay fixed inset-0 z-[80] hidden items-center justify-center px-6">
+  <div class="glass rounded-3xl w-full max-w-md p-8 relative">
+    <button onclick="closeModal('joinModal')" class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-paper-warm flex items-center justify-center transition-colors" aria-label="关闭"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    <p class="text-xs uppercase tracking-[0.22em] text-moss mb-3">加入书会</p>
+    <h3 class="font-display text-3xl font-medium leading-tight mb-4">每月一期, 慢慢读完一本书</h3>
+    <p class="text-sm text-ink-500 leading-relaxed mb-6">填写邮箱, 我们会寄一封手写风格的介绍信, 里面附带本月书单与导读样本。</p>
+    <form onsubmit="handleJoinModalSubmit(event)" class="space-y-3">
+      <input type="text" required placeholder="你的称呼" class="w-full px-5 py-3 rounded-full border border-ink-300/50 bg-transparent text-sm focus:outline-none focus:border-moss transition-colors"/>
+      <input type="email" required placeholder="邮箱地址" class="w-full px-5 py-3 rounded-full border border-ink-300/50 bg-transparent text-sm focus:outline-none focus:border-moss transition-colors"/>
+      <button type="submit" class="btn-primary w-full py-3.5 rounded-full text-sm font-medium magnetic" data-magnetic>寄出介绍信</button>
+    </form>
+    <p class="mt-5 text-xs text-ink-500 text-center">8 月剩余 47 席 · 不卖课, 不卖会员</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast fixed bottom-8 left-1/2 -translate-x-1/2 z-[90] glass rounded-full px-6 py-3 text-sm font-medium pointer-events-none"><span id="toastText">提示</span></div>
+
+<script>
+  // 主题
+  const themeToggle = document.getElementById('themeToggle');
+  const iconMoon = document.getElementById('iconMoon');
+  const iconSun = document.getElementById('iconSun');
+  const html = document.documentElement;
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) { html.dataset.theme = savedTheme; iconMoon.classList.toggle('hidden', savedTheme === 'dark'); iconSun.classList.toggle('hidden', savedTheme === 'light'); }
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) { html.dataset.theme = 'dark'; iconMoon.classList.add('hidden'); iconSun.classList.remove('hidden'); }
+  themeToggle.addEventListener('click', (e) => {
+    const isDark = html.dataset.theme === 'dark';
+    const ripple = document.createElement('div'); ripple.className = 'theme-ripple';
+    const rect = themeToggle.getBoundingClientRect();
+    ripple.style.left = (rect.left + rect.width/2 - 10) + 'px'; ripple.style.top = (rect.top + rect.height/2 - 10) + 'px';
+    ripple.style.background = isDark ? 'rgba(45,74,62,0.3)' : 'rgba(127,184,158,0.3)';
+    document.body.appendChild(ripple); setTimeout(() => ripple.remove(), 800);
+    html.dataset.theme = isDark ? 'light' : 'dark';
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    iconMoon.classList.toggle('hidden', !isDark); iconSun.classList.toggle('hidden', isDark);
+    showToast(isDark ? '已切换到浅色模式' : '已切换到深色模式');
+  });
+
+  // Toast
+  let toastTimer;
+  function showToast(text) { const t = document.getElementById('toast'); document.getElementById('toastText').textContent = text; t.classList.add('is-visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('is-visible'), 2800); }
+
+  // 导航高亮
+  const navLinks = document.querySelectorAll('nav a[data-nav]');
+  const sections = ['featured','philosophy','shelf','journal','join'].map(id => document.getElementById(id)).filter(Boolean);
+  function setActiveNav(id) { navLinks.forEach(l => { l.classList.toggle('nav-link-active', l.getAttribute('href') === '#' + id); }); }
+  if ('IntersectionObserver' in window) { const o = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) setActiveNav(e.target.id); }); }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 }); sections.forEach(s => o.observe(s)); }
+
+  // Modal
+  function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); document.body.style.overflow = 'hidden'; }
+  function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); document.body.style.overflow = ''; }
+  document.querySelectorAll('.modal-overlay').forEach(o => { o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); }); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m => closeModal(m.id)); closeMobileMenu(); } });
+
+  // 搜索
+  document.getElementById('searchBtn').addEventListener('click', () => openModal('searchModal'));
+  document.getElementById('searchInput').addEventListener('input', e => {
+    const q = e.target.value.trim(); const r = document.getElementById('searchResults');
+    if (!q) { r.innerHTML = ''; return; }
+    const matches = [{t:'时间的秩序',a:'卡洛 · 罗韦利',y:'主读'},{t:'追忆似水年华',a:'马塞尔 · 普鲁斯特',y:'共读'},{t:'百年孤独',a:'加西亚 · 马尔克斯',y:'重读'},{t:'置身事内',a:'兰小欢',y:'非虚构'}].filter(b => b.t.includes(q) || b.a.includes(q));
+    r.innerHTML = matches.length ? matches.map(b => `<div class="py-3 border-b border-ink-300/30 flex justify-between cursor-pointer hover:bg-paper-warm rounded-lg px-2 -mx-2 transition-colors" onclick="closeModal('searchModal'); openBookModal('${b.t}')"><span class="font-display text-lg">${b.t}</span><span class="text-xs text-ink-500 self-center">${b.a} · ${b.y}</span></div>`).join('') : `<p class="text-sm text-ink-500 py-4">没有找到与「${q}」相关的书</p>`;
+  });
+  function performSearch(q) { document.getElementById('searchInput').value = q; document.getElementById('searchInput').dispatchEvent(new Event('input')); }
+
+  // 书籍 Modal
+  const bookData = {
+    '时间的秩序': { title:'时间的秩序', author:'卡洛 · 罗韦利', type:'主读 · 物理学随笔', desc:'我们以为时间是世界最基本的属性, 罗韦利告诉我们, 时间可能根本不存在。', sample:'在山脉与星辰之间, 时间并不流淌。' },
+    '追忆似水年华': { title:'追忆似水年华', author:'马塞尔 · 普鲁斯特', type:'共读 · 长篇', desc:'七卷长河, 三千余页。我们用八个月时间慢慢读。', sample:'很久以来, 我都早早就睡着了。' },
+    '百年孤独': { title:'百年孤独', author:'加西亚 · 马尔克斯', type:'重读 · 经典', desc:'第三次重读, 这次我们读家族谱系而不是魔幻。', sample:'多年以后, 面对行刑队, 将会回想起那个遥远的下午。' },
+    '置身事内': { title:'置身事内', author:'兰小欢', type:'非虚构 · 经济', desc:'理解中国政府与经济发展的入门钥匙。', sample:'理解中国经济的起点, 是理解中国政府。' },
+  };
+  function openBookModal(title) {
+    const b = bookData[title]; if (!b) { showToast('该书的导读正在编写'); return; }
+    document.getElementById('bookModalContent') ? null : createBookModal();
+    const content = document.getElementById('bookModalContent');
+    content.innerHTML = `<div class="flex items-start justify-between gap-4"><div class="flex-1"><p class="text-xs uppercase tracking-[0.22em] text-moss mb-3">${b.type}</p><h3 class="font-display text-4xl font-medium leading-tight">${b.title}</h3><p class="mt-2 text-sm text-ink-500">${b.author}</p></div></div><p class="mt-6 text-ink-700 leading-relaxed">${b.desc}</p><div class="mt-8 p-6 rounded-2xl" style="background: var(--accent-tint);"><p class="text-xs uppercase tracking-wider text-moss mb-3">试读片段</p><p class="font-display italic text-xl leading-relaxed">${b.sample}</p></div>`;
+    openModal('bookModal');
+  }
+  function createBookModal() {
+    const div = document.createElement('div'); div.id = 'bookModal'; div.className = 'modal-overlay fixed inset-0 z-[80] hidden items-center justify-center px-6';
+    div.innerHTML = `<div class="glass rounded-3xl w-full max-w-2xl p-8 lg:p-10 relative"><button onclick="closeModal('bookModal')" class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-paper-warm flex items-center justify-center transition-colors" aria-label="关闭"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><div id="bookModalContent"></div></div>`;
+    document.body.appendChild(div);
+  }
+
+  // 札记 Modal
+  function openNoteModal(title) {
+    const notes = { '写给重读《百年孤独》的第三个秋天': { author:'顾舟', date:'8 月 7 日', content:'前两次我都败在了家族谱系上。这次我画了一张图, 才发现马尔克斯其实根本不在乎谁是谁, 他写的是名字本身的宿命。' }, '关于《时间的秩序》里那个奇怪的图': { author:'沈青', date:'8 月 5 日', content:'罗韦利画了一张没有时间的宇宙。我盯着看了十分钟, 然后下楼去泡了杯茶。' }, '普鲁斯特的玛德琳, 这次我没买': { author:'南野', date:'8 月 2 日', content:'读到第三卷的时候, 我决定不再模仿他喝茶配点心。这本书需要的不是仪式, 是耐心。' } };
+    const n = notes[title]; if (!n) { showToast('该札记正在迁移'); return; }
+    document.getElementById('noteModalContent') ? null : createNoteModal();
+    document.getElementById('noteModalContent').innerHTML = `<p class="text-xs uppercase tracking-[0.22em] text-moss mb-3">读书札记</p><h3 class="font-display text-3xl lg:text-4xl font-medium leading-tight">${title}</h3><div class="mt-4 flex items-center gap-3 text-xs text-ink-500"><span>${n.author}</span><span class="w-1 h-1 rounded-full bg-ink-300"></span><span>${n.date}</span></div><div class="mt-8 text-ink-700 leading-[1.85] text-[16px]"><p>${n.content}</p></div>`;
+    openModal('noteModal');
+  }
+  function createNoteModal() {
+    const div = document.createElement('div'); div.id = 'noteModal'; div.className = 'modal-overlay fixed inset-0 z-[80] hidden items-center justify-center px-6';
+    div.innerHTML = `<div class="glass rounded-3xl w-full max-w-2xl p-8 lg:p-10 relative max-h-[85vh] overflow-y-auto"><button onclick="closeModal('noteModal')" class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-paper-warm flex items-center justify-center transition-colors" aria-label="关闭"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button><div id="noteModalContent"></div></div>`;
+    document.body.appendChild(div);
+  }
+
+  // 表单
+  function handleJoinSubmit(e) { e.preventDefault(); showToast('已收到申请 · 介绍信将于明日寄出'); e.target.reset(); }
+  function handleJoinModalSubmit(e) { e.preventDefault(); showToast('介绍信已寄出 · 请查收邮箱'); closeModal('joinModal'); e.target.reset(); }
+  document.getElementById('joinBtnNav').addEventListener('click', () => openModal('joinModal'));
+
+  // 移动菜单
+  const mobileMenu = document.getElementById('mobileMenu');
+  document.getElementById('menuToggle').addEventListener('click', () => mobileMenu.classList.toggle('is-open'));
+  function closeMobileMenu() { mobileMenu.classList.remove('is-open'); }
+  document.querySelectorAll('.mobile-link').forEach(l => l.addEventListener('click', closeMobileMenu));
+
+  // 汉堡菜单
+  function toggleHamburger() { document.getElementById('hamburgerPanel').classList.toggle('open'); }
+  document.addEventListener('click', e => { if (!e.target.closest('#hamburgerBtn') && !e.target.closest('#hamburgerPanel')) document.getElementById('hamburgerPanel').classList.remove('open'); });
+
+  // 平滑导航
+  document.querySelectorAll('[data-nav]').forEach(l => { l.addEventListener('click', e => { const h = l.getAttribute('href'); if (h && h.startsWith('#')) { e.preventDefault(); const t = document.querySelector(h); if (t) t.scrollIntoView({ behavior: 'smooth' }); } }); });
+  document.getElementById('backToTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  // 磁吸
+  function bindMagnetic() { document.querySelectorAll('[data-magnetic]').forEach(el => { if (el.dataset.magneticBound) return; el.dataset.magneticBound = '1'; el.addEventListener('mousemove', e => { const r = el.getBoundingClientRect(); el.style.transform = `translate(${(e.clientX-r.left-r.width/2)*0.25}px, ${(e.clientY-r.top-r.height/2)*0.25}px)`; }); el.addEventListener('mouseleave', () => { el.style.transform = ''; }); }); }
+  bindMagnetic();
+
+  // 书脊
+  const shelfBooks = [{t:'局外人',a:'加缪',c:'#3a4a5a',h:280},{t:'小径分岔的花园',a:'博尔赫斯',c:'#5a4a3a',h:300},{t:'雪国',a:'川端康成',c:'#6a6a6a',h:270},{t:'城堡',a:'卡夫卡',c:'#2a3a3a',h:290},{t:'玫瑰的名字',a:'艾柯',c:'#7a3a3a',h:310},{t:'万火归一',a:'科塔萨尔',c:'#4a3a5a',h:280},{t:'无声告白',a:'伍绮诗',c:'#5a5a4a',h:295},{t:'斯通纳',a:'威廉斯',c:'#3a5a4a',h:305},{t:'海浪',a:'伍尔夫',c:'#4a5a6a',h:285},{t:'悉达多',a:'黑塞',c:'#6a5a3a',h:290}];
+  document.getElementById('shelfTrack').innerHTML = shelfBooks.concat(shelfBooks).map(b => `<div class="book-spine flex-shrink-0 cursor-pointer" style="width: 80px; height: ${b.h}px; background: linear-gradient(90deg, ${b.c} 0%, ${b.c}dd 50%, ${b.c} 100%); box-shadow: -3px 0 8px rgba(0,0,0,0.15);" onclick="openBookModal('${b.t}')" title="${b.t}"><div class="h-full flex items-center justify-center p-2"><span class="text-white/95 font-display text-sm" style="writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 0.1em;">${b.t}</span></div><div class="h-1 w-full bg-black/20 mt-auto"></div></div>`).join('');
+
+  // 书脊滚动
+  let shelfPos = 0, shelfPaused = false, shelfVisible = true;
+  const shelfWrap = document.getElementById('shelf'), shelfTrack = document.getElementById('shelfTrack');
+  shelfWrap.addEventListener('mouseenter', () => shelfPaused = true);
+  shelfWrap.addEventListener('mouseleave', () => shelfPaused = false);
+  const shelfObserver = new IntersectionObserver(entries => { shelfVisible = entries[0].isIntersecting; }, { threshold: 0 });
+  shelfObserver.observe(shelfWrap);
+  function animateShelf() { if (!shelfPaused && shelfVisible) { shelfPos -= 0.5; const w = shelfTrack.scrollWidth / 2; if (Math.abs(shelfPos) >= w) shelfPos += w; shelfTrack.style.transform = `translateX(${shelfPos}px)`; } requestAnimationFrame(animateShelf); }
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) animateShelf();
+  document.getElementById('shelfPrev').addEventListener('click', () => { shelfTrack.style.transition = 'transform 0.6s cubic-bezier(0.16,1,0.3,1)'; shelfPos += 320; shelfTrack.style.transform = `translateX(${shelfPos}px)`; setTimeout(() => shelfTrack.style.transition = '', 600); });
+  document.getElementById('shelfNext').addEventListener('click', () => { shelfTrack.style.transition = 'transform 0.6s cubic-bezier(0.16,1,0.3,1)'; shelfPos -= 320; shelfTrack.style.transform = `translateX(${shelfPos}px)`; setTimeout(() => shelfTrack.style.transition = '', 600); });
+
+  // Hero 扑克牌
+  const heroCards = [
+    { img:'https://picsum.photos/seed/quiet-bookshelf-amber-light/800/1000', alt:'立秋午后的旧书架', theme:'本月主题', title:'时间的褶皱', meta:'8 月共读 · 4 本主书 + 12 本延伸', action:{ label:'查看主题', fn:()=>showToast('8 月主题「时间的褶皱」') } },
+    { img:'https://picsum.photos/seed/reading-by-window-rain-afternoon/800/1000', alt:'窗边读书的午后', theme:'读者场景', title:'一杯茶, 一本书, 一场雨', meta:'沈青 · 上海 · 8 月 5 日', action:{ label:'查看札记', fn:()=>openNoteModal('关于《时间的秩序》里那个奇怪的图') } },
+    { img:'https://picsum.photos/seed/old-handwritten-letter-ink/800/1000', alt:'手写的读书札记', theme:'札记精选', title:'我们为什么还要手写', meta:'本周新增 7 篇札记 · 平均 9 分钟', action:{ label:'浏览札记', fn:()=>document.getElementById('journal').scrollIntoView({behavior:'smooth'}) } },
+    { img:'https://picsum.photos/seed/autumn-leaves-book-pages/800/1000', alt:'秋叶与书页', theme:'节气共读', title:'立秋, 把节奏放慢一拍', meta:'8 月 7 日 · 立秋 · 共读启动', action:{ label:'加入共读', fn:()=>openModal('joinModal') } },
+    { img:'https://picsum.photos/seed/quiet-library-corner-lamp/800/1000', alt:'安静的图书馆角落', theme:'线下茶话', title:'八月线下, 杭州与成都', meta:'8 月 18 日 / 8 月 25 日 · 限 12 席', action:{ label:'查看活动', fn:()=>showToast('线下活动详情已发送至邮箱') } },
+  ];
+  const cardStack = document.getElementById('heroCardStack');
+  const cardDots = document.getElementById('cardDots');
+  let currentCard = 0, cardTimer = null, userPaused = false, hoverPaused = false;
+  cardStack.innerHTML = heroCards.map((c,i) => `<div class="card ${i===0?'':'flying'}" data-index="${i}" onclick="heroCardClick(${i})"><div class="card-inner"><img src="${c.img}" alt="${c.alt}" class="w-full h-full object-cover" loading="${i===0?'eager':'lazy'}"/><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div><div class="absolute bottom-6 left-6 right-6 glass rounded-2xl p-5"><p class="text-xs uppercase tracking-[0.18em] text-moss mb-2">${c.theme}</p><p class="font-display text-2xl font-medium leading-tight">${c.title}</p><p class="text-xs text-ink-500 mt-2">${c.meta}</p><div class="mt-4 inline-flex items-center gap-2 text-sm text-moss hover:gap-3 transition-all"><span>${c.action.label}</span><svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M3 7h8M7 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div></div>`).join('');
+  cardDots.innerHTML = heroCards.map((_,i) => `<button class="card-dot transition-all" data-index="${i}" onclick="goToCard(${i})" aria-label="切换到第 ${i+1} 张" style="width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.5); ${i===0?'width: 18px; background: #fff;':''}"></button>`).join('');
+  function updateDots() { cardDots.querySelectorAll('.card-dot').forEach((d,i) => { d.style.width = i===currentCard?'18px':'6px'; d.style.background = i===currentCard?'#fff':'rgba(255,255,255,0.5)'; }); }
+  function goToCard(index) { if (index===currentCard) return; const cards = cardStack.querySelectorAll('.card'); cards[currentCard].classList.add('flying'); setTimeout(() => { cards.forEach((c,i) => { if (i===index) c.classList.remove('flying'); }); currentCard = index; updateDots(); }, 50); setTimeout(() => { cards.forEach((c,i) => { if (i!==currentCard) c.classList.add('flying'); }); }, 1200); }
+  function nextCard() { goToCard((currentCard+1) % heroCards.length); }
+  function startCardTimer() { if (cardTimer) clearInterval(cardTimer); cardTimer = setInterval(() => { if (!userPaused && !hoverPaused) nextCard(); }, 4500); }
+  function heroCardClick(i) { if (i !== currentCard) goToCard(i); else heroCards[i].action.fn(); }
+  document.getElementById('cardPauseBtn').addEventListener('click', () => { userPaused = !userPaused; document.getElementById('iconPause').classList.toggle('hidden', userPaused); document.getElementById('iconPlay').classList.toggle('hidden', !userPaused); showToast(userPaused ? '已暂停切换' : '已继续切换'); });
+  document.getElementById('cardNextBtn').addEventListener('click', () => { nextCard(); if (!userPaused) startCardTimer(); });
+  const cardObserver = new IntersectionObserver(entries => { entries.forEach(e => { if (!e.isIntersecting) { if (cardTimer) { clearInterval(cardTimer); cardTimer = null; } } else { if (!cardTimer && !userPaused) startCardTimer(); } }); }, { threshold: 0.1 });
+  cardObserver.observe(cardStack);
+  cardStack.addEventListener('mouseenter', () => { hoverPaused = true; });
+  cardStack.addEventListener('mouseleave', () => { hoverPaused = false; });
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) startCardTimer();
+
+  // GSAP
+  if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+    document.querySelectorAll('.reveal-line').forEach((line,i) => { ScrollTrigger.create({ trigger: line, start: 'top 90%', once: true, onEnter: () => setTimeout(() => line.classList.add('is-in'), i*120) }); });
+    document.querySelectorAll('.scroll-reveal').forEach(el => { ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => el.classList.add('is-in') }); });
+    ScrollTrigger.create({ trigger: document.body, start: 'top top', end: 'bottom bottom', onUpdate: self => { document.getElementById('progressBar').style.transform = `scaleX(${self.progress})`; } });
+    document.querySelectorAll('.stat-number').forEach(el => { const target = parseInt(el.dataset.count, 10); ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => { const obj = { val: 0 }; gsap.to(obj, { val: target, duration: 2.2, ease: 'power2.out', onUpdate: () => { el.textContent = Math.floor(obj.val).toLocaleString(); } }); } }); });
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) { gsap.to('#featured .bento-cell', { y: -30, ease: 'none', scrollTrigger: { trigger: '#featured', start: 'top bottom', end: 'bottom top', scrub: 1 } }); }
+  } else {
+    document.querySelectorAll('.reveal-line').forEach(el => el.classList.add('is-in'));
+    document.querySelectorAll('.scroll-reveal').forEach(el => el.classList.add('is-in'));
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { document.querySelectorAll('.reveal-line').forEach(el => el.classList.add('is-in')); document.querySelectorAll('.scroll-reveal').forEach(el => el.classList.add('is-in')); }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if (!html.dataset.userTheme) { html.dataset.theme = e.matches ? 'dark' : 'light'; iconMoon.classList.toggle('hidden', e.matches); iconSun.classList.toggle('hidden', !e.matches); } });
+</script>
+</body>
+</html>
